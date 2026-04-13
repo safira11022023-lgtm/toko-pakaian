@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitsa Store 🤎</title>
+
+<style>
+body{font-family:Arial;margin:0;background:#3b1f1f}
+header{background:#5c2c2c;color:#fff;padding:15px;text-align:center}
+.search{margin-top:10px;padding:8px;width:80%;border:none;border-radius:5px}
+nav{background:#7a3b3b;padding:10px;text-align:center}
+nav a{color:#fff;margin:0 10px;text-decoration:none;font-weight:bold}
+
+.container{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;padding:10px}
+.card{background:#fdf6f0;border-radius:10px;padding:8px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.card img{width:100%;height:180px;object-fit:cover;border-radius:10px}
+
+.price{color:#7a3b3b;font-weight:bold}
+.btn{margin-top:5px;padding:6px;background:#5c2c2c;color:#fff;border:none;width:100%;border-radius:5px}
+
+select,input{width:100%;margin-top:5px;padding:5px;border-radius:5px;border:1px solid #ccc}
+
+.sidebar{position:fixed;right:0;top:0;width:300px;height:100%;background:#fdf6f0;padding:10px;display:none;overflow:auto}
+.item{border-bottom:1px solid #ccc;padding:5px}
+.remove{color:red;cursor:pointer}
+
+.admin{position:fixed;left:0;top:0;width:250px;height:100%;background:#fdf6f0;padding:10px;overflow:auto}
+
+footer{background:#5c2c2c;color:#fff;text-align:center;padding:10px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🤎 Fitsa Store 🤎</h2>
+<input class="search" placeholder="Cari produk..." onkeyup="cari(this.value)">
+</header>
+
+<nav>
+<a href="#" onclick="toggleCart()">🛒 Keranjang</a>
+<a href="#" onclick="toggleAdmin()">⚙️ Admin</a>
+</nav>
+
+<div class="container" id="produk"></div>
+
+<div class="sidebar" id="cart">
+<h3>Keranjang</h3>
+<div id="list"></div>
+<p>Total: Rp <span id="total">0</span></p>
+<button class="btn" onclick="checkout()">Checkout WA</button>
+</div>
+
+<div class="admin" id="admin" style="display:none">
+<h3>Tambah Produk</h3>
+<input id="nama" placeholder="Nama produk"><br>
+<input id="harga" placeholder="Harga"><br>
+<input id="gambar" placeholder="Link gambar (opsional)"><br>
+<input type="file" id="file" accept="image/*"><br>
+<button onclick="tambahProduk()">Tambah</button>
+</div>
+
+<footer>© 2026 Fitsa Store 🤎</footer>
+
+<script>
+
+let produk=JSON.parse(localStorage.getItem('produk'))||[
+{n:'Dress Cantik',h:300000,img:'https://down-id.img.susercontent.com/file/id-11134207-8224z-mir1kqgzflza03.webp'},
+{n:'Baju Gamis',h:150000,img:'https://i.pinimg.com/736x/fd/00/a3/fd00a3c70b9ccf312e2e1ecfcecef956.jpg'}
+]
+
+let items=JSON.parse(localStorage.getItem('cart'))||[]
+let total=0
+
+function renderProduk(){
+let el=document.getElementById('produk')
+el.innerHTML=''
+produk.forEach((p,i)=>{
+el.innerHTML+=`
+<div class='card'>
+<img src='${p.img}'>
+<h4>${p.n}</h4>
+<div class='price'>Rp ${p.h}</div>
+
+<select id='size${i}'>
+<option value='S'>S</option>
+<option value='M'>M</option>
+<option value='L'>L</option>
+<option value='XL'>XL</option>
+</select>
+
+<input type='number' id='q${i}' value='1' min='1'>
+
+<button class='btn' onclick="add(${i})">+ Keranjang</button>
+</div>`
+})
+}
+
+function tambahProduk(){
+let n=document.getElementById('nama').value
+let h=parseInt(document.getElementById('harga').value)
+let imgInput=document.getElementById('gambar').value
+let file=document.getElementById('file').files[0]
+
+if(file){
+  let reader=new FileReader()
+  reader.onload=function(e){
+    produk.push({n,h,img:e.target.result})
+    saveProduk();renderProduk()
+  }
+  reader.readAsDataURL(file)
+}else{
+  produk.push({n,h,img:imgInput})
+  saveProduk();renderProduk()
+}
+}
+
+function saveProduk(){localStorage.setItem('produk',JSON.stringify(produk))}
+
+function add(i){
+let qty=parseInt(document.getElementById('q'+i).value)
+let size=document.getElementById('size'+i).value
+let sub=produk[i].h*qty
+items.push({n:produk[i].n,qty,sub,size})
+saveCart();renderCart()
+}
+
+function renderCart(){
+total=0
+let el=document.getElementById('list')
+el.innerHTML=''
+items.forEach((i,index)=>{
+total+=i.sub
+el.innerHTML+=`
+<div class='item'>
+${i.n} (${i.size}) x${i.qty} - Rp ${i.sub}
+<br><span class='remove' onclick='hapus(${index})'>Hapus</span>
+</div>`
+})
+document.getElementById('total').innerText=total.toLocaleString('id-ID')
+}
+
+function hapus(i){items.splice(i,1);saveCart();renderCart()}
+
+function saveCart(){localStorage.setItem('cart',JSON.stringify(items))}
+
+function checkout(){
+let nomor='6281234567890'
+let pesan='Pesanan:%0A'
+items.forEach((i,x)=>pesan+=(x+1)+'. '+i.n+' ('+i.size+') x'+i.qty+'%0A')
+pesan+='Total: Rp '+total
+window.open('https://wa.me/'+nomor+'?text='+pesan)
+}
+
+function toggleCart(){
+let c=document.getElementById('cart')
+c.style.display=c.style.display==='block'?'none':'block'
+}
+
+function toggleAdmin(){
+let a=document.getElementById('admin')
+a.style.display=a.style.display==='block'?'none':'block'
+}
+
+function cari(k){
+k=k.toLowerCase()
+document.querySelectorAll('.card').forEach(c=>{
+c.style.display=c.innerText.toLowerCase().includes(k)?'block':'none'
+})}
+
+renderProduk();renderCart()
+</script>
+
+</body>
+</html>
